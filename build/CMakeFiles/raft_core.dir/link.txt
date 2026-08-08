@@ -1,0 +1,2 @@
+C:\mingw-w64\bin\ar.exe qc libraft_core.a CMakeFiles/raft_core.dir/src/net/Socket.cpp.obj CMakeFiles/raft_core.dir/src/storage/WALManager.cpp.obj CMakeFiles/raft_core.dir/src/storage/KVStore.cpp.obj CMakeFiles/raft_core.dir/src/raft/RaftNode.cpp.obj
+C:\mingw-w64\bin\ranlib.exe libraft_core.a

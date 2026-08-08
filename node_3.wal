@@ -1,0 +1,4 @@
+{"currentTerm":"11","votedFor":"-1"}
+{"command":"","index":"0","term":"0"}
+{"command":"{\"key\":\"user101\",\"type\":\"SET\",\"value\":\"{\"name\":\"advait\"}\"}","index":"1","term":"11"}
+{"command":"{\"key\":\"user102\",\"type\":\"SET\",\"value\":\"{\"name\":\"advait123\"}\"}","index":"2","term":"11"}

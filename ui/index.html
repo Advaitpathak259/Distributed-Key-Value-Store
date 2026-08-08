@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Raft Consensus Engine - Distributed KV Store Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Navbar -->
+        <header class="navbar">
+            <div class="brand">
+                <div class="logo-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                        <polyline points="2 17 12 22 22 17"></polyline>
+                        <polyline points="2 12 12 17 22 12"></polyline>
+                    </svg>
+                </div>
+                <div>
+                    <h1>Raft Cluster Dashboard</h1>
+                    <span class="subtitle">Distributed Linearizable Key-Value Store</span>
+                </div>
+            </div>
+
+            <div class="mode-toggle-group">
+                <span class="mode-label">Mode:</span>
+                <button id="btn-mode-live" class="btn-mode active">
+                    <span class="status-dot live"></span> Live C++ Gateway
+                </button>
+                <button id="btn-mode-sim" class="btn-mode">
+                    <span class="status-dot sim"></span> Visual Simulator
+                </button>
+            </div>
+
+            <div class="refresh-controls">
+                <span id="last-updated" class="last-updated">Auto-refreshing (1s)</span>
+                <button id="btn-refresh" class="btn-icon" title="Refresh Now">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stat Overview Bar -->
+        <section class="stats-bar">
+            <div class="stat-card">
+                <div class="stat-icon leader">👑</div>
+                <div class="stat-details">
+                    <span class="stat-label">Active Leader</span>
+                    <span id="stat-leader-id" class="stat-value highlight">Node --</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon term">⏱️</div>
+                <div class="stat-details">
+                    <span class="stat-label">Cluster Term</span>
+                    <span id="stat-current-term" class="stat-value">Term 0</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon nodes">🌐</div>
+                <div class="stat-details">
+                    <span class="stat-label">Cluster Topology</span>
+                    <span id="stat-nodes-online" class="stat-value">0 / 3 Nodes Online</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon log">📜</div>
+                <div class="stat-details">
+                    <span class="stat-label">Replicated Logs</span>
+                    <span id="stat-log-count" class="stat-value">0 Entries</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon store">📦</div>
+                <div class="stat-details">
+                    <span class="stat-label">KV State Machine</span>
+                    <span id="stat-kv-count" class="stat-value">0 Keys</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Dashboard Content Grid -->
+        <main class="dashboard-grid">
+            
+            <!-- Left Column: Topology & Node Inspection -->
+            <section class="panel topology-panel">
+                <div class="panel-header">
+                    <h2>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="2" width="8" height="8" rx="2"></rect>
+                            <rect x="14" y="2" width="8" height="8" rx="2"></rect>
+                            <rect x="8" y="14" width="8" height="8" rx="2"></rect>
+                            <line x1="6" y1="10" x2="6" y2="18"></line>
+                            <line x1="6" y1="18" x2="8" y2="18"></line>
+                            <line x1="18" y1="10" x2="18" y2="18"></line>
+                            <line x1="16" y1="18" x2="18" y2="18"></line>
+                        </svg>
+                        Cluster Nodes Topology
+                    </h2>
+                    <span id="quorum-badge" class="badge quorum">Majority Quorum: 2/3</span>
+                </div>
+
+                <div id="sim-controls-bar" class="sim-controls-bar hidden">
+                    <button id="btn-sim-tick" class="btn btn-secondary btn-sm">▶ Step Election Timer</button>
+                    <button id="btn-sim-partition" class="btn btn-warning btn-sm">⚡ Toggle Network Partition</button>
+                    <button id="btn-sim-reset" class="btn btn-danger btn-sm">🔄 Reset Cluster</button>
+                </div>
+
+                <div id="nodes-container" class="nodes-grid">
+                    <!-- Dynamic Node Cards rendered by JS -->
+                </div>
+
+                <!-- Leader Redirection Tracing -->
+                <div class="trace-box">
+                    <div class="trace-header">
+                        <span>Cluster Network Trace</span>
+                        <span id="trace-status" class="trace-tag">Idle</span>
+                    </div>
+                    <div id="trace-log" class="trace-log-content">
+                        <div class="trace-line dim">> Waiting for KV operation requests...</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Column: KV Workbench & Raft Log Inspector -->
+            <section class="right-column">
+                
+                <!-- Key-Value Workbench -->
+                <div class="panel kv-panel">
+                    <div class="panel-header">
+                        <h2>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+                            </svg>
+                            Distributed Key-Value Store Workbench
+                        </h2>
+                    </div>
+
+                    <!-- Command Operations Form -->
+                    <div class="kv-form-container">
+                        <div class="form-row">
+                            <div class="input-group flex-1">
+                                <label for="kv-key">Key</label>
+                                <input type="text" id="kv-key" placeholder="e.g. user:101 or config:theme" autocomplete="off">
+                            </div>
+                            <div class="input-group flex-2">
+                                <label for="kv-val">Value (JSON or String)</label>
+                                <input type="text" id="kv-val" placeholder='e.g. {"name":"Alice","role":"Admin"}' autocomplete="off">
+                            </div>
+                        </div>
+
+                        <div class="action-buttons">
+                            <button id="btn-kv-set" class="btn btn-primary">
+                                <span>➕ SET Key</span>
+                            </button>
+                            <button id="btn-kv-get" class="btn btn-secondary">
+                                <span>🔍 GET Key</span>
+                            </button>
+                            <button id="btn-kv-del" class="btn btn-danger-outline">
+                                <span>🗑️ DELETE Key</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- KV Table & Search -->
+                    <div class="kv-table-section">
+                        <div class="table-toolbar">
+                            <input type="text" id="kv-search" class="search-input" placeholder="Filter keys by name...">
+                            <span id="kv-table-count" class="count-tag">0 Items</span>
+                        </div>
+
+                        <div class="table-wrapper">
+                            <table class="data-table">
+                               <thead>
+                                   <tr>
+                                       <th>Key</th>
+                                       <th>Value</th>
+                                       <th>Status</th>
+                                       <th>Actions</th>
+                                   </tr>
+                               </thead>
+                               <tbody id="kv-table-body">
+                                   <tr>
+                                       <td colspan="4" class="empty-table">No key-value entries committed yet. Use the SET command above to write data to the Raft cluster.</td>
+                                   </tr>
+                               </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Raft Consensus Log Timeline -->
+                <div class="panel log-panel">
+                    <div class="panel-header">
+                        <h2>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                <polyline points="14 2 14 8 20 8"></polyline>
+                                <line x1="16" y1="13" x2="8" y2="13"></line>
+                                <line x1="16" y1="17" x2="8" y2="17"></line>
+                                <polyline points="10 9 9 9 8 9"></polyline>
+                            </svg>
+                            Raft Consensus Log Inspector (WAL Replicated Entries)
+                        </h2>
+                        <span class="badge info">Linearizable Commit Log</span>
+                    </div>
+
+                    <div class="log-timeline-wrapper">
+                        <div id="log-entries-list" class="log-entries-list">
+                            <div class="empty-log">Log is empty. Commit operations to view replicated entries.</div>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+    </div>
+
+    <!-- Notification Toast Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

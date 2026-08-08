@@ -1,0 +1,5 @@
+C:/Users/ASUS/.gemini/antigravity-ide/scratch/raft-kv-store/build/CMakeFiles/raft_core.dir
+C:/Users/ASUS/.gemini/antigravity-ide/scratch/raft-kv-store/build/CMakeFiles/raft_server.dir
+C:/Users/ASUS/.gemini/antigravity-ide/scratch/raft-kv-store/build/CMakeFiles/raft_client.dir
+C:/Users/ASUS/.gemini/antigravity-ide/scratch/raft-kv-store/build/CMakeFiles/edit_cache.dir
+C:/Users/ASUS/.gemini/antigravity-ide/scratch/raft-kv-store/build/CMakeFiles/rebuild_cache.dir
